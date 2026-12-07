@@ -1,0 +1,45 @@
+#!/bin/bash
+
+# ==========================================
+# Cross-Compiled C Application and Shared Library
+# Toolchain: Bootlin AArch64
+# Target: ARM64 Linux
+# ==========================================
+
+# 1. Configure Bootlin toolchain
+export PATH="$HOME/toolchains/aarch64--glibc--stable-2024.05-1/bin:$PATH"
+export CROSS_COMPILE=aarch64-linux-
+
+# 2. Verify compiler
+which ${CROSS_COMPILE}gcc
+${CROSS_COMPILE}gcc --version
+
+# 3. Clean previous build
+make clean
+
+# 4. Compile project
+make
+
+# 5. Verify executable architecture
+file hello
+
+# 6. Verify shared library architecture
+file libmessage.so
+
+# 7. Inspect executable dynamic dependencies
+${CROSS_COMPILE}readelf -d hello
+
+# 8. Inspect print_message in executable
+${CROSS_COMPILE}readelf -Ws hello | grep print_message
+
+# 9. Inspect print_message in shared library
+${CROSS_COMPILE}readelf -Ws libmessage.so | grep print_message
+
+# 10. Inspect printf symbol
+${CROSS_COMPILE}readelf -Ws libmessage.so | grep printf
+
+# 11. Inspect shared library dependencies
+${CROSS_COMPILE}readelf -d libmessage.so | grep NEEDED
+
+# 12. Inspect runtime search path
+${CROSS_COMPILE}readelf -d hello | grep -E 'RPATH|RUNPATH'
