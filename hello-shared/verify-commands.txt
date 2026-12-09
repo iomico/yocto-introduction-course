@@ -1,0 +1,20 @@
+# Ordered commands to reproduce the build and host-side verification.
+# Run from the repository root. (If Bootlin toolchain: use aarch64-linux- instead.)
+# Optional one-time setup if the toolchain is missing:
+#   sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu make file
+
+export CROSS_COMPILE=aarch64-linux-gnu-
+cd hello-shared
+
+"${CROSS_COMPILE}gcc" --version
+make clean
+make
+
+file hello
+file libmessage.so
+
+"${CROSS_COMPILE}readelf" -d hello
+"${CROSS_COMPILE}readelf" -d libmessage.so
+"${CROSS_COMPILE}readelf" --dyn-syms hello
+"${CROSS_COMPILE}readelf" --dyn-syms libmessage.so
+"${CROSS_COMPILE}readelf" -d hello | grep -iE 'rpath|runpath'
