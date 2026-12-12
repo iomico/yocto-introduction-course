@@ -1,0 +1,1 @@
+build/libmessage.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, BuildID[sha1]=ff5f2ad2fb97f3f8c0516887862840320a91f27e, not stripped
