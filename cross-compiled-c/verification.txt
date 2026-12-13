@@ -1,0 +1,146 @@
+CROSS-COMPILATION BUILD AND VERIFICATION
+=======================================
+
+Target architecture: AArch64 (64-bit ARM)
+Cross-compiler prefix: aarch64-linux-gnu-
+
+1. SET UP THE CROSS-COMPILER
+
+Check the compiler version:
+
+aarch64-linux-gnu-gcc --version
+
+Check the ELF inspection tool:
+
+aarch64-linux-gnu-readelf --version
+
+2. SET THE CROSS-COMPILER PREFIX
+
+export CROSS_COMPILE=aarch64-linux-gnu-
+
+3. PERFORM A CLEAN BUILD
+
+Remove previous build outputs:
+
+make clean
+
+Build the executable and shared library:
+
+make
+
+4. VERIFY GENERATED FILES
+
+List the generated files:
+
+ls -l hello message.o libmessage.so
+
+5. VERIFY TARGET ARCHITECTURE
+
+Inspect the executable:
+
+file hello
+
+Inspect the shared library:
+
+file libmessage.so
+
+Both files should be identified as 64-bit ARM/AArch64 ELF files.
+
+6. VERIFY SHARED LIBRARY DEPENDENCY
+
+Inspect the executable's dynamic section:
+
+aarch64-linux-gnu-readelf -d hello
+
+Confirm that the output contains:
+
+NEEDED Shared library: [libmessage.so]
+
+7. VERIFY THE print_message SYMBOL IN THE EXECUTABLE
+
+Run:
+
+aarch64-linux-gnu-readelf -Ws hello | grep print_message
+
+The executable should show an undefined reference to print_message because the function is supplied by the shared library.
+
+8. VERIFY THE print_message SYMBOL IN THE SHARED LIBRARY
+
+Run:
+
+aarch64-linux-gnu-readelf -Ws libmessage.so | grep print_message
+
+The shared library should show print_message as a defined function.
+
+9. VERIFY THE SHARED LIBRARY RUNTIME SEARCH PATH
+
+Run:
+
+aarch64-linux-gnu-readelf -d hello | grep -E 'RPATH|RUNPATH'
+
+Confirm that the output contains:
+
+$ORIGIN
+
+This allows the executable to locate libmessage.so in the same directory.
+
+10. INSPECT THE SHARED LIBRARY DYNAMIC SECTION
+
+Run:
+
+aarch64-linux-gnu-readelf -d libmessage.so
+
+Inspect the dynamic section for its dependencies and linking information.
+
+11. SAVE ARCHITECTURE INFORMATION
+
+Run:
+
+{
+    echo "Executable architecture:"
+    file hello
+    echo
+    echo "Shared library architecture:"
+    file libmessage.so
+} > architecture.txt
+
+12. SAVE ELF INSPECTION RESULTS
+
+Run:
+
+{
+    echo "Executable dynamic section:"
+    aarch64-linux-gnu-readelf -d hello
+    echo
+    echo "Executable print_message symbol:"
+    aarch64-linux-gnu-readelf -Ws hello | grep print_message
+    echo
+    echo "Shared library print_message symbol:"
+    aarch64-linux-gnu-readelf -Ws libmessage.so | grep print_message
+    echo
+    echo "Shared library dynamic section:"
+    aarch64-linux-gnu-readelf -d libmessage.so
+} > elf-inspection.txt
+
+13. FINAL CHECK
+
+Run:
+
+ls -l
+
+Confirm that the following files exist:
+
+main.c
+message.c
+message.h
+Makefile
+message.o
+libmessage.so
+hello
+build.log
+notes.md
+verification.txt
+architecture.txt
+elf-inspection.txt
+
+END OF VERIFICATION
