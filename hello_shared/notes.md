@@ -1,88 +1,176 @@
+# Project Notes
 
-add a short notes about : notes.md: toolchain used, build command, runtime-loader choice, and any problems solved
+## 1. Toolchain
 
+- **Host machine:** Ubuntu (x86-64).
+- **Target architecture:** AArch64 (ARM64) Linux.
+- **Toolchain:** Bootlin AArch64 cross-compilation toolchain.
+- **Compiler:** `aarch64-linux-gcc`.
+- **ELF inspection tool:** `aarch64-linux-readelf`.
+- **Cross-compilation prefix:** `aarch64-linux-`.
 
+The cross-compiler generates AArch64 executables and shared libraries on the x86-64 host machine.
 
-Question: Which compiler option produces position-independent code, and why is it used for shared-library objects?
+## 2. Build Instructions
 
-Answer:
+To clean previous build files and compile the project:
 
-The GCC compiler option -fPIC (Position Independent Code) generates machine code that can execute correctly regardless of its loading address in memory.
+```bash
+make clean
+make
+```
 
-It is used when compiling shared-library objects because shared libraries (.so) can be loaded at different memory addresses in different processes.
+To inspect the generated executable and shared library:
 
+```bash
+make inspect
+```
 
+The generated files are:
 
-Question: Why does successfully compiling on your Linux PC not imply that the resulting program can run on that PC?
+- `hello`: the main executable.
+- `libmessage.so`: the shared library.
+- `main.o`: the main object file.
+- `message.o`: the shared-library object file.
 
-Answer:
+## 3. Position-Independent Code (PIC)
 
-Because we are using cross-compilation. The compiler (aarch64-linux-gcc) generates an executable for the ARM64 architecture, while my Linux PC uses the x86-64 architecture.
+**Question:** Which compiler option produces position-independent code, and why is it used for shared-library objects?
 
-Although compilation can be performed successfully on my PC, the resulting executable is not compatible with its processor architecture and cannot normally run directly on it.
+**Answer:**
 
-To execute the program, we need an ARM64 Linux system or an appropriate emulator.
+The GCC option `-fPIC` generates Position Independent Code.
 
+It is used when compiling shared-library objects because shared libraries can be loaded at different memory addresses. Position-independent code allows the library to execute correctly regardless of its loading address.
 
+In this project, `-fPIC` is used when compiling `message.c`:
 
+```bash
+aarch64-linux-gcc -fPIC -c message.c -o message.o
+```
 
+## 4. Runtime Dynamic Library Loading
+
+The executable is linked against `libmessage.so` using:
+
+```makefile
+-L. -lmessage -Wl,-rpath,'$$ORIGIN'
+```
+
+The runtime-loader choice is `$ORIGIN`.
+
+`$ORIGIN` represents the directory containing the executable. This allows the dynamic loader to find `libmessage.so` in the same directory as `hello`, without requiring an absolute library path.
+
+This makes the executable easier to move between compatible AArch64 Linux systems, provided the required system libraries are available.
+
+To inspect the runtime search path:
+
+```bash
+aarch64-linux-readelf -d hello | grep -E 'RUNPATH|RPATH'
+```
+
+## 5. ELF Inspection Results
+
+### 5.1 Shared-library dependencies
+
+Command:
+
+```bash
 aarch64-linux-readelf -d hello | grep NEEDED
+```
+
+Result:
+
+```text
  0x0000000000000001 (NEEDED)             Shared library: [libmessage.so]
  0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+```
 
+**Explanation:**
 
+The executable depends on two shared libraries:
 
+- `libmessage.so`: the shared library created for this project.
+- `libc.so.6`: the standard C library.
+
+### 5.2 print_message symbol in the executable
+
+Command:
+
+```bash
 aarch64-linux-readelf -Ws hello | grep print_message
-     6: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND print_message
-    82: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND print_message
+```
 
+Result:
 
+```text
+6: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND print_message
+82: 0000000000000000    0 FUNC    GLOBAL DEFAULT  UND print_message
+```
+
+**Explanation:**
+
+`UND` means undefined.
+
+The executable calls `print_message()`, but its implementation is not contained in `hello`. The function is provided by `libmessage.so`.
+
+### 5.3 print_message symbol in the shared library
+
+Command:
+
+```bash
 aarch64-linux-readelf -Ws libmessage.so | grep print_message
-     8: 00000000000005d0    12 FUNC    GLOBAL DEFAULT   11 print_message
-    69: 00000000000005d0    12 FUNC    GLOBAL DEFAULT   11 print_message
+```
 
+Result:
 
+```text
+ 8: 00000000000005d0    12 FUNC    GLOBAL DEFAULT   11 print_message
+69: 00000000000005d0    12 FUNC    GLOBAL DEFAULT   11 print_message
+```
+
+**Explanation:**
+
+The symbol is defined in `libmessage.so`.
+
+The section index `11` indicates that the function is defined in a section of the shared library.
+
+The two occurrences in the output correspond to the dynamic symbol table and the regular symbol table.
+
+### 5.4 Library providing the C output routine
+
+Command:
+
+```bash
 aarch64-linux-readelf -d libmessage.so
+```
 
-Dynamic section at offset 0xda8 contains 28 entries:
-  Tag        Type                         Name/Value
- 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
- 0x000000000000000e (SONAME)             Library soname: [libmessage.so]
- 0x000000000000000c (INIT)               0x478
- 0x000000000000000d (FINI)               0x5dc
- 0x0000000000000019 (INIT_ARRAY)         0x1d98
- 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)
- 0x000000000000001a (FINI_ARRAY)         0x1da0
- 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
- 0x0000000000000004 (HASH)               0x190
- 0x000000006ffffef5 (GNU_HASH)           0x1c8
- 0x0000000000000005 (STRTAB)             0x2c8
- 0x0000000000000006 (SYMTAB)             0x1f0
- 0x000000000000000a (STRSZ)              141 (bytes)
- 0x000000000000000b (SYMENT)             24 (bytes)
- 0x0000000000000003 (PLTGOT)             0x1fa8
- 0x0000000000000002 (PLTRELSZ)           72 (bytes)
- 0x0000000000000014 (PLTREL)             RELA
- 0x0000000000000017 (JMPREL)             0x430
- 0x0000000000000007 (RELA)               0x388
- 0x0000000000000008 (RELASZ)             168 (bytes)
- 0x0000000000000009 (RELAENT)            24 (bytes)
- 0x0000000000000018 (BIND_NOW)           
- 0x000000006ffffffb (FLAGS_1)            Flags: NOW
- 0x000000006ffffffe (VERNEED)            0x368
- 0x000000006fffffff (VERNEEDNUM)         1
- 0x000000006ffffff0 (VERSYM)             0x356
- 0x000000006ffffff9 (RELACOUNT)          3
- 0x0000000000000000 (NULL)               0x0
+Relevant result:
 
+```text
+0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+0x000000000000000e (SONAME)             Library soname: [libmessage.so]
 
+```
 
+**Explanation:**
 
+`libmessage.so` depends on `libc.so.6`.
 
+The standard C library provides the `printf()` function used to display messages.
 
-    
+The SONAME identifies the shared library as `libmessage.so`.
 
+## 6. Problems Solved and Important Observations
 
+- Configured the Bootlin AArch64 cross-compilation toolchain.
+- Compiled the source files for the AArch64 architecture on an x86-64 host.
+- Generated a shared library using the `-shared` linker option.
+- Used `-fPIC` to generate position-independent code for the shared library.
+- Linked the executable against `libmessage.so`.
+- Configured `$ORIGIN` as the runtime library search path.
+- Inspected ELF dependencies and symbols using `aarch64-linux-readelf`.
+- Identified the difference between an undefined symbol in the executable and its definition in the shared library.
 
 
 
