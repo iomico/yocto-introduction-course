@@ -1,0 +1,2 @@
+hello:         ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=d427bfb060f6eb2ad2ca5c71469ef98821c5166e, for GNU/Linux 3.7.0, with debug_info, not stripped
+libmessage.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, BuildID[sha1]=fedcf9ecfef79ec50a26181d056cba5055066c77, with debug_info, not stripped

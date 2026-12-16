@@ -1,0 +1,34 @@
+# Ordered commands to reproduce the build and host-side verification.
+# Run from the project directory (hello-shared/) in bash on x86_64 Ubuntu.
+
+## 0. Environment setup (Ubuntu/Debian; skip if the toolchain is installed)
+sudo apt-get update
+sudo apt-get install -y make file gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+export CROSS_COMPILE=aarch64-linux-gnu-
+
+## 1. Toolchain selection
+"${CROSS_COMPILE}gcc" --version
+
+## 2. Clean and build
+make clean
+make
+
+## 3. Check architecture of both artifacts
+file hello
+file libmessage.so
+
+## 4. Dynamic linkage (NEEDED entry and runtime search path)
+"${CROSS_COMPILE}readelf" -d hello | grep -E 'NEEDED|RPATH|RUNPATH'
+"${CROSS_COMPILE}readelf" -d libmessage.so | grep -E 'NEEDED|SONAME'
+
+## 5. Symbols: print_message undefined in hello, defined in libmessage.so
+"${CROSS_COMPILE}readelf" --dyn-syms -W hello | grep print_message
+"${CROSS_COMPILE}readelf" --dyn-syms -W libmessage.so | grep -E 'print_message|puts'
+
+## 6. Dynamic loader requested by hello
+"${CROSS_COMPILE}readelf" -l hello | grep -i interpreter
+
+## ---- OPTIONAL: target hardware only (NOT run by the automated verifier) ----
+# scp hello libmessage.so pi@<raspberry-pi-ip>:~/hello-shared/
+# ssh pi@<raspberry-pi-ip> 'cd ~/hello-shared && ./hello'
+# Expected output: Hello from a shared library!
