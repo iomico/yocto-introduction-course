@@ -1,8 +1,8 @@
-CC = gcc
+CC = aarch64-linux-gcc
 CFLAGS = -O2 -Wall 
 OBJ = -c -fPIC
 LIB = -shared
-COMP = -L. -lmessage -Wl,-rpath,. 
+COMP = -L. -lmessage -Wl,-rpath,'$$ORIGIN' 
 
 hello: main.c message.h libmessage.so
 	$(CC) $(CFLAGS) main.c $(COMP) -o hello
