@@ -1,0 +1,26 @@
+{
+    echo "===== Executable architecture ====="
+    file hello
+
+    echo "===== Shared library architecture ====="
+    file libmessage.so
+
+    echo "===== Executable dynamic dependencies ====="
+    aarch64-linux-readelf -d hello
+
+    echo "===== Executable symbol ====="
+    aarch64-linux-readelf -Ws hello | grep print_message
+
+    echo "===== Shared library symbol ====="
+    aarch64-linux-readelf -Ws libmessage.so | grep print_message
+
+    echo "===== Shared library dependencies ====="
+    aarch64-linux-readelf -d libmessage.so
+
+    echo "===== C library output function ====="
+    aarch64-linux-readelf -Ws libmessage.so | grep puts
+
+    echo "===== Runtime search path ====="
+    aarch64-linux-readelf -d hello | grep -E 'NEEDED|RUNPATH|RPATH'
+
+} 2>&1 | tee verification.log
