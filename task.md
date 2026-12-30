@@ -111,6 +111,8 @@ If the shell or dynamic loader reports an error, record the complete message. Ch
 
 ## What to hand in
 
+Put your files in `01-toolchain/` on your fork and tag the commit `hw01-toolchain`.
+
 **Build log and verification commands (required).** Submit a complete build log captured from a clean build, including the toolchain selection, all compiler and linker commands, and their output. Also submit a plain-text, ordered list of the CLI commands needed to reproduce your build and required host-side verification from the submitted sources: cleaning, building, checking both artifact architectures with `file`, and inspecting dependencies, symbols, and the runtime search path with `readelf`. This list will be used for automated homework verification, so include any necessary environment setup and do not rely on interactive steps or files missing from your submission. Keep the optional hardware commands in a separate, clearly marked section; the automated verifier will not run them.
 
 To obtain a proper build log, run the following from the project directory in **Bash**, replacing the prefix with `aarch64-linux-` if you use the Bootlin toolchain:
